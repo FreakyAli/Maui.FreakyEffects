@@ -12,6 +12,10 @@ env:
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
 
+permissions:
+  contents: read     # Required for actions/checkout and git operations
+  id-token: write    # Required for OpenID Connect (OIDC) trusted publishing
+
 jobs:
   release-nuget:
     runs-on: windows-latest
@@ -42,8 +46,10 @@ jobs:
       - name: Get version information from tag
         id: get_version
         shell: pwsh
+        env:
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          $version = "${{ github.ref_name }}".TrimStart("v")
+          $version = $env:REF_NAME.TrimStart("v")
           echo "version_without_v=$version" >> $env:GITHUB_OUTPUT
 
       - name: Clean output directory
@@ -57,21 +63,26 @@ jobs:
         run: |
           dotnet pack Maui.FreakyEffects\Maui.FreakyEffects\Maui.FreakyEffects.csproj -c Release -p:PackageVersion=${{ steps.get_version.outputs.version_without_v }}
 
-      - name: Push NuGet package
+      - name: Authenticate with NuGet (OIDC trusted publishing)
+        id: nuget_auth
+        uses: NuGet/login@v1
+        with:
+          user: FreakyAli
+          token-service-url: https://www.nuget.org/api/v2/token
+          audience: https://www.nuget.org
+
+      - name: Push NuGet package to nuget.org
         shell: pwsh
+        env:
+          NUGET_API_KEY: ${{ steps.nuget_auth.outputs.NUGET_API_KEY }}
         run: |
           $version = "${{ steps.get_version.outputs.version_without_v }}"
           $nupkgs = Get-ChildItem -Path 'Maui.FreakyEffects\Maui.FreakyEffects\bin\Release' -Recurse -Filter *.nupkg | Where-Object {
             $_.FullName -like "*$version*" -and $_.FullName -notlike "*.symbols.nupkg"
           }
 
-          if ($nupkgs.Count -eq 0) {
-            throw "No .nupkg file found for version $version"
+          if ($nupkgs.Count -ne 1) {
+            throw "Expected exactly one matching .nupkg, found $($nupkgs.Count)"
           }
 
-          if ($nupkgs.Count -gt 1) {
-            Write-Host "⚠️ Found multiple .nupkg files, using the first one:"
-            $nupkgs | ForEach-Object { Write-Host " - $($_.FullName)" }
-          }
-
-          dotnet nuget push $nupkgs[0].FullName -s https://api.nuget.org/v3/index.json -k ${{ secrets.NUGET_API_KEY }}
+          dotnet nuget push $nupkgs[0].FullName --source https://api.nuget.org/v3/index.json --api-key $env:NUGET_API_KEY
