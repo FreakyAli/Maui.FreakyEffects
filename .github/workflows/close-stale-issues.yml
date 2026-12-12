@@ -7,6 +7,7 @@ jobs:
   close-issues:
     runs-on: ubuntu-latest
     permissions:
+      actions: write # actions/stale v9+ keeps its state in the Actions cache
       issues: write
       pull-requests: write
     steps:
