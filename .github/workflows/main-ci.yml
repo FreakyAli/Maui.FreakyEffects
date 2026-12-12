@@ -9,7 +9,10 @@ on:
     branches: [ "master" ]
 
 env:
-  DOTNET_VERSION: '10.0.x' # The .NET SDK version to use
+  DOTNET_VERSION: '11.0.x' # The .NET SDK version to use
+  JAVA_VERSION: '21'       # JDK used by the .NET for Android build tasks
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
 
 jobs:
   build-plugin-ci:
@@ -17,11 +20,16 @@ jobs:
     runs-on: windows-latest
 
     steps:
-    - uses: actions/checkout@v4
-    - name: Setup .NET
-      uses: actions/setup-dotnet@v4
+    - uses: actions/checkout@v5
+    - name: Setup Java
+      uses: actions/setup-java@v5
       with:
-        dotnet-version: '10.0.x'
+        distribution: 'microsoft'
+        java-version: ${{ env.JAVA_VERSION }}
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v5
+      with:
+        dotnet-version: ${{ env.DOTNET_VERSION }}
           
     - name: Restore
       run: dotnet workload restore Maui.FreakyEffects\Maui.FreakyEffects.sln
