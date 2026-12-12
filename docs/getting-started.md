@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- .NET 10.0+
+- .NET 11.0+
 - .NET MAUI workload installed
 
 ## Supported Platforms
@@ -10,8 +10,8 @@
 | Platform | Minimum Version |
 | --- | --- |
 | iOS | 15.0 |
-| Android | API 23 (Marshmallow) |
-| macOS Catalyst | 15.0 |
+| Android | API 24 (Nougat) |
+| macOS Catalyst | 17.0 |
 | Windows | 10.0.17763 (1809) |
 
 ## Installation
